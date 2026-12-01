@@ -34,8 +34,15 @@ const Map<String, String> etiquetaPorTipo = {
   'emergencia': 'Aporte o retiro del fondo de emergencia',
 };
 
+typedef CargarMovimientos = Future<Map<DateTime, List<String>>> Function();
+
 class CalendarioScreen extends StatefulWidget {
-  const CalendarioScreen({super.key});
+  final CargarMovimientos? cargarMovimientos;
+
+  const CalendarioScreen({
+    super.key,
+    this.cargarMovimientos,
+  });
 
   @override
   State<CalendarioScreen> createState() => _CalendarioScreenState();
@@ -60,61 +67,80 @@ class _CalendarioScreenState extends State<CalendarioScreen> {
   /// el mapa fecha -> tipos para pintar los puntos del calendario.
   /// Antes esta pantalla usaba un mapa hardcodeado de ejemplo.
   Future<void> _cargarMovimientos() async {
-    setState(() => _isLoading = true);
+  // Camino de prueba: si inyectaron una función, se usa esa y se termina.
+  if (widget.cargarMovimientos != null) {
+    try {
+      // "!" le dice a Dart que no es null (ya lo comprobamos arriba);
+      // los "()" finales ejecutan la función.
+      final mapa = await widget.cargarMovimientos!();
+      if (!mounted) return;
+      setState(() {
+        _movimientosPorDia = mapa;
+        _isLoading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _isLoading = false);
+    }
+    return; // no sigue a los servicios reales
+  }
+
+  // Camino de producción: las 6 peticiones arrancan en paralelo...
+  final futureIngresos = IngresosService.obtenerIngresos();
+  final futureGastos = GastosService.obtenerGastos();
+  final futureImprevistos = ImprevistosService.obtenerImprevistos();
+  final futureAhorros = AhorrosService.obtenerAhorros();
+  final futureDeudas = DeudasService.obtenerDeudas();
+  final futureMovimientosEmergencia = EmergenciaService.obtenerMovimientos();
+
+  // ...y aquí se espera cada una por separado (conserva sus tipos).
+  final ingresos = await futureIngresos;
+  final gastos = await futureGastos;
+  final imprevistos = await futureImprevistos;
+  final ahorros = await futureAhorros;
+  final deudas = await futureDeudas;
+  final movimientosEmergencia = await futureMovimientosEmergencia;
+
+  final Map<DateTime, List<String>> mapa = {};
+
+  void agregar(DateTime? fecha, String tipo) {
+    if (fecha == null) return;
+    final clave = _fechaSinHora(fecha);
+    mapa.putIfAbsent(clave, () => []).add(tipo);
+  }
+
+  for (final i in ingresos) {
+    agregar(i.fechaRegistro, 'ingreso');
+  }
+  for (final g in gastos) {
+    agregar(g.fecha, 'gasto');
+  }
+  for (final imp in imprevistos) {
+    agregar(imp.fecha, 'imprevisto');
+  }
+  for (final a in ahorros) {
+    agregar(a.fechaRegistro, 'ahorro');
+  }
+  for (final d in deudas) {
+    agregar(d.fechaInicio, 'deuda');
+  }
+  for (final m in movimientosEmergencia) {
+    agregar(m.fechaRegistro, 'emergencia');
+  }
+
+  if (!mounted) return;
+  setState(() {
+    _movimientosPorDia = mapa;
+    _isLoading = false;
+  });
+}
 
     // Se inician las 4 peticiones antes de esperar cualquiera (siguen
     // corriendo en paralelo), pero se esperan por separado en vez de
     // meterlas en una sola lista para Future.wait: como cada servicio
     // devuelve un tipo de lista distinto (List<IngresoModel>,
     // List<GastoModel>, etc.), Future.wait las reducía a Future<Object> y
-    // se perdían los getters (fechaRegistro/fecha) de cada modelo.
-    final futureIngresos = IngresosService.obtenerIngresos();
-    final futureGastos = GastosService.obtenerGastos();
-    final futureImprevistos = ImprevistosService.obtenerImprevistos();
-    final futureAhorros = AhorrosService.obtenerAhorros();
-    final futureDeudas = DeudasService.obtenerDeudas();
-    final futureMovimientosEmergencia = EmergenciaService.obtenerMovimientos();
-
-    final ingresos = await futureIngresos;
-    final gastos = await futureGastos;
-    final imprevistos = await futureImprevistos;
-    final ahorros = await futureAhorros;
-    final deudas = await futureDeudas;
-    final movimientosEmergencia = await futureMovimientosEmergencia;
-
-    final Map<DateTime, List<String>> mapa = {};
-
-    void agregar(DateTime? fecha, String tipo) {
-      if (fecha == null) return;
-      final clave = _fechaSinHora(fecha);
-      mapa.putIfAbsent(clave, () => []).add(tipo);
-    }
-
-    for (final i in ingresos) {
-      agregar(i.fechaRegistro, 'ingreso');
-    }
-    for (final g in gastos) {
-      agregar(g.fecha, 'gasto');
-    }
-    for (final imp in imprevistos) {
-      agregar(imp.fecha, 'imprevisto');
-    }
-    for (final a in ahorros) {
-      agregar(a.fechaRegistro, 'ahorro');
-    }
-    for (final d in deudas) {
-      agregar(d.fechaInicio, 'deuda');
-    }
-    for (final m in movimientosEmergencia) {
-      agregar(m.fechaRegistro, 'emergencia');
-    }
-
-    if (!mounted) return;
-    setState(() {
-      _movimientosPorDia = mapa;
-      _isLoading = false;
-    });
-  }
+    // se perdían los getters (fechaRegistro/fecha) de cada modelo
 
   static DateTime _fechaSinHora(DateTime fecha) {
     return DateTime(fecha.year, fecha.month, fecha.day);
