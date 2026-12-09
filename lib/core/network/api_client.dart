@@ -21,8 +21,10 @@ class ApiException implements Exception {
 class ApiClient {
   const ApiClient({String? baseUrl}) : baseUrl = baseUrl ?? _defaultBaseUrl;
 
-  static const String _defaultBaseUrl =
-      'https://ahorrapp-react.onrender.com/api';
+  static const String _defaultBaseUrl = String.fromEnvironment(
+    'API_BASE_URL',
+    defaultValue: 'https://ahorrapp-react.onrender.com/api',
+  );
 
   final String baseUrl;
 

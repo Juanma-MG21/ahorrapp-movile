@@ -1,0 +1,27 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "AhorrApp Android (Google)",
+      "request": "launch",
+      "type": "dart",
+      "deviceId": "android",
+      "toolArgs": [
+        "--dart-define=API_BASE_URL=https://manuel-4zg4.onrender.com/api",
+        "--dart-define=GOOGLE_WEB_CLIENT_ID=758909570623-qf3p11qsgpht5l7khdr1hhv9abi5k51e.apps.googleusercontent.com",
+        "--dart-define=GOOGLE_SERVER_CLIENT_ID=758909570623-qf3p11qsgpht5l7khdr1hhv9abi5k51e.apps.googleusercontent.com"
+      ]
+    },
+    {
+      "name": "AhorrApp Chrome (Google)",
+      "request": "launch",
+      "type": "dart",
+      "deviceId": "chrome",
+      "toolArgs": [
+        "--web-port=5173",
+        "--dart-define=API_BASE_URL=https://manuel-4zg4.onrender.com/api",
+        "--dart-define=GOOGLE_WEB_CLIENT_ID=758909570623-qf3p11qsgpht5l7khdr1hhv9abi5k51e.apps.googleusercontent.com"
+      ]
+    }
+  ]
+}

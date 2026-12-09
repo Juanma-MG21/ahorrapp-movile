@@ -31,7 +31,6 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _googleReady = !kIsWeb;
   StreamSubscription<GoogleSignInAuthenticationEvent>? _googleAuthSubscription;
 
-
   @override
   void initState() {
     super.initState();
@@ -151,8 +150,8 @@ class _LoginScreenState extends State<LoginScreen> {
     } catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('No fue posible iniciar sesión con Google'),
+        SnackBar(
+          content: Text('Error de Google Sign-In: $error'),
           backgroundColor: AppColors.error,
         ),
       );
@@ -180,15 +179,15 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   void _showGoogleError(Object error) {
-  debugPrint('Error Google Sign-In: $error');
-  if (!mounted) return;
-  ScaffoldMessenger.of(context).showSnackBar(
-    const SnackBar(
-      content: Text('No fue posible iniciar sesión con Google'),
-      backgroundColor: AppColors.error,
-    ),
-  );
-}
+    debugPrint('Error Google Sign-In: $error');
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Error de Google Sign-In: $error'),
+        backgroundColor: AppColors.error,
+      ),
+    );
+  }
 
   void _openRegister() => Navigator.of(context).pushNamed('/register');
 
