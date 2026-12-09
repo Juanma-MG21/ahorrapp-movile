@@ -248,7 +248,9 @@ class AuthService {
     _sessionVersion++;
     sessionChanges.value++;
 
-    unawaited(NotificacionesService().inicializar(token));
+    if (!kIsWeb) {
+      unawaited(NotificacionesService().inicializar(token));
+    }
 
     if (rememberSession) {
       await _storage.write(key: _tokenKey, value: token);
